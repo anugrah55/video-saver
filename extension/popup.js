@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const send = (message) => chrome.runtime.sendMessage(message);
 
-const STREAM_CHOICES = [["best", "Best"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["audio", "Audio only"]];
+const STREAM_CHOICES = [["best", "Best"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["audio", "Audio"]];
 const FILE_CHOICES = [["best", "Original file"], ["audio", "Audio only"]];
 
 const isManifest = (url) => /\.(m3u8|mpd)$/i.test(new URL(url).pathname);
@@ -23,11 +23,11 @@ const tab = params.has("tab")
   : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
 
 async function showVideo() {
-  const found = await send({ type: "find", tabId: tab.id });
-  if (!found) {
+  let found;
+  while (!(found = await send({ type: "find", tabId: tab.id }))?.video) {
     $("title").textContent = "No video on this page";
-    $("detail").textContent = "Start playing one, then open this again.";
-    return;
+    $("detail").textContent = "Start playing one and it will show up here.";
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   const { video, frameId } = found;
   $("title").textContent = ((frameId === 0 && video.title) || tab.title).replace(/^\(\d+\)\s*/, "");

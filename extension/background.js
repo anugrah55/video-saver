@@ -207,8 +207,12 @@ async function show(jobId) {
 // -------------------------------------------------------------- messages
 
 async function findVideo(tabId) {
+  // Harmless where it already runs; needed while a page is still loading.
+  await chrome.scripting
+    .executeScript({ target: { tabId, allFrames: true }, files: ["content.js"], injectImmediately: true })
+    .catch(() => {});
   const frames = await chrome.scripting
-    .executeScript({ target: { tabId, allFrames: true }, func: () => globalThis.videoSaver?.best() ?? null })
+    .executeScript({ target: { tabId, allFrames: true }, func: () => globalThis.videoSaver?.best() ?? null, injectImmediately: true })
     .catch(() => []);
   return frames
     .filter((frame) => frame.result)
@@ -217,7 +221,9 @@ async function findVideo(tabId) {
 }
 
 const handlers = {
-  start: (message, sender) => start(sender.tab ? { ...message, tabId: sender.tab.id, frameId: sender.frameId } : message),
+  // Only our own popup may name another tab; a page's script speaks for itself.
+  start: (message, sender) =>
+    start(sender.origin === location.origin ? message : { ...message, tabId: sender.tab.id, frameId: sender.frameId }),
   cancel: (message) => cancel(message.jobId),
   show: (message) => show(message.jobId),
   find: (message) => findVideo(message.tabId),

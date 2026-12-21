@@ -152,7 +152,7 @@
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(CSS);
   root.adoptedStyleSheets = [sheet];
-  host.style.cssText = "all:initial;position:fixed;inset:auto;margin:0;padding:0;border:0;background:none;overflow:visible;z-index:2147483647;display:none";
+  host.style.cssText = "all:initial;position:fixed;inset:auto;margin:0;padding:0;border:0;background:none;overflow:visible;width:max-content;transform:translateX(-100%);z-index:2147483647;display:none";
   host.popover = "manual"; // top layer, so players can't cover it
 
   function element(tag, props = {}, ...children) {
@@ -204,11 +204,11 @@
     if (!target) return;
     const rect = visibleRect(target);
     if (!target.isConnected || rect.width < MIN_WIDTH || rect.height < MIN_HEIGHT) return hide();
-    const position = `${Math.round(innerWidth - rect.right + 12)}|${Math.round(rect.top + 12)}`;
+    const position = `${Math.round(rect.right - 12)}|${Math.round(rect.top + 12)}`;
     if (position === shownAt) return;
     shownAt = position;
-    const [right, top] = position.split("|");
-    host.style.right = `${right}px`;
+    const [left, top] = position.split("|");
+    host.style.left = `${left}px`; // its right edge: the button is shifted by its own width
     host.style.top = `${top}px`;
   }
 
