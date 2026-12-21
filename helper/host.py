@@ -143,6 +143,7 @@ def build_command(url, kind, request, workdir, config):
         "--socket-timeout", "20", "--retries", "5", "--concurrent-fragments", "4",
         "--no-mtime", "--progress-delta", "0.25",
         "--paths", str(workdir),
+        "--print", "pre_process:VS_LIVE %(is_live)j",
         "--print", "before_dl:VS_META %(.{title,height,format_id,filesize,filesize_approx})j",
         "--print", "before_dl:VS_PARTS %(requested_formats.:.{format_id,filesize,filesize_approx,tbr})j",
         "--print", "after_move:VS_DONE %(filepath)j",
@@ -200,13 +201,17 @@ def explain(error):
     low = text.lower()
     if "drm" in low:
         return "This video is DRM-protected, so it can't be saved."
-    if "live" in low and "filter" in low:
+    if low == "live":
         return "This is a live stream. It can be saved once it has ended."
+    if low == "length mismatch":
+        return "A video was found, but not the one on screen. Let any ad finish, then try again."
+    if "audio codec" in low:
+        return "This video has no sound, so there is no audio to save."
     if any(word in low for word in ("sign in", "log in", "login", "cookies", "private video", "members-only")):
         return "The site only gives this video to signed-in viewers, so the helper can't fetch it."
     if "no space left" in low:
         return "Your disk is full."
-    if not text or "unsupported url" in low or "no video" in low or "filter" in low:
+    if not text or "unsupported url" in low or "no video" in low:
         return "No downloadable video was found on this page."
     if "http error 403" in low:
         return "The site refused the download (403). Reload the page and try again."
@@ -315,10 +320,12 @@ class Download:
             command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             encoding="utf-8", errors="replace", env=env, start_new_session=True,
         )
-        meter, saved, error = Meter(), None, ""
+        meter, saved, error, live = Meter(), None, "", False
         for line in self.process.stdout:
             tag, _, rest = line.rstrip("\n").partition(" ")
-            if tag == "VS_META":
+            if tag == "VS_LIVE":
+                live = live or rest == "true"
+            elif tag == "VS_META":
                 meta = json.loads(rest)
                 send({"type": "meta", "title": meta.get("title") if kind != "stream" else None,
                       "height": meta.get("height")})
@@ -336,7 +343,7 @@ class Download:
             elif line.startswith("ERROR:") and not error:
                 error = line
             elif "does not pass filter" in line and not error:
-                error = line
+                error = "live" if live else "length mismatch"
         self.process.wait()
         return saved, error
 
