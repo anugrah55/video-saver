@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Video Saver</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main id="video" aria-live="polite">
+      <h1 id="title">Looking for a video…</h1>
+      <p id="detail"></p>
+      <form id="form" hidden>
+        <fieldset id="qualities">
+          <legend>Quality</legend>
+        </fieldset>
+        <button id="save" type="submit">Save video</button>
+      </form>
+    </main>
+
+    <section id="setup" hidden>
+      <h2>Set up the helper</h2>
+      <p>YouTube and other streaming sites need a small helper on this computer. In Terminal, go to the project folder and run:</p>
+      <code>./install.sh</code>
+      <p>Then open this popup again.</p>
+    </section>
+
+    <ul id="jobs" aria-label="Downloads"></ul>
+
+    <label class="setting"><input id="showButton" type="checkbox" /> Show the Save button on videos</label>
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>
