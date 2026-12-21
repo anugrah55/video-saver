@@ -1,0 +1,7 @@
+helper/.venv/
+helper/run
+helper/config.json
+test/.profile/
+test/out/
+__pycache__/
+.DS_Store
